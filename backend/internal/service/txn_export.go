@@ -158,7 +158,7 @@ func buildTxnCSV(rows []model.Transaction, acctNames map[int64]string, catPaths 
 			voucherID = strconv.FormatInt(*t.VoucherID, 10)
 		}
 		balance, expense := t.Effects()
-		cells = append(cells, purposeLabel(t.Purpose), voucherID, balance.StringFixed(2), expense.StringFixed(2), t.Platform)
+		cells = append(cells, exportPurpose(t), voucherID, balance.StringFixed(2), expense.StringFixed(2), t.Platform)
 		for i, cell := range cells {
 			if i > 0 {
 				b.WriteByte(',')
@@ -196,4 +196,14 @@ func (s *TransactionService) ExportCSV(actor *model.User, f repository.TxnFilter
 	}
 
 	return buildTxnCSV(rows, acctNames, catFullPaths(cats)), nil
+}
+
+func exportPurpose(t model.Transaction) string {
+	if t.ReimbursementID > 0 {
+		return "已报销"
+	}
+	if t.Kind == model.TxnIncome && t.ReimbursedAmount.IsPositive() {
+		return "含报销款 " + t.ReimbursedAmount.StringFixed(2) + "，计入收入 " + t.Amount.Sub(t.ReimbursedAmount).StringFixed(2)
+	}
+	return purposeLabel(t.Purpose)
 }

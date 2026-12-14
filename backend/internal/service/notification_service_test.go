@@ -29,7 +29,7 @@ func newNotifEnv(t *testing.T) *notifEnv {
 		t.Fatalf("open sqlite: %v", err)
 	}
 	// AccountRepo.List 会聚合 transactions，即使无流水也要建表
-	if err := db.AutoMigrate(&model.Account{}, &model.Transaction{}, &model.Notification{}); err != nil {
+	if err := db.AutoMigrate(&model.Account{}, &model.Transaction{}, &model.ExpenseReimbursement{}, &model.Notification{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	mustOK(t, db.AutoMigrate(append(model.LiabilityModels(), &model.Setting{})...))

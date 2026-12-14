@@ -348,6 +348,7 @@ export default function Dashboard() {
                       <span className="recent-description">
                         <span className="recent-note">
                           <LiabilityFeeTag transaction={t} />
+                          {t.reimbursement_id ? '已报销 · ' : Number(t.reimbursed_amount) > 0 ? '含报销款 · ' : ''}
                           {t.kind === 'transfer'
                             ? `${t.wealth_event_id ? `${VOUCHER_PURPOSE_LABEL[t.purpose || 'regular'] || '理财资金'} · ${t.wealth_code || ''} · ` : ''}转账 ${acctName.get(t.account_id) ?? ''}→${acctName.get(t.transfer_account_id ?? 0) ?? ''}`
                             : `${t.purpose && VOUCHER_PURPOSE_LABEL[t.purpose] ? `${VOUCHER_PURPOSE_LABEL[t.purpose]} · ` : ''}${t.note || acctName.get(t.account_id) || '—'}`}

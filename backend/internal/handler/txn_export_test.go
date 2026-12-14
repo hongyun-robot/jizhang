@@ -36,7 +36,7 @@ func TestTransactionExportFormatsAndErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = db.AutoMigrate(&model.Account{}, &model.Category{}, &model.Transaction{}); err != nil {
+	if err = db.AutoMigrate(&model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}); err != nil {
 		t.Fatal(err)
 	}
 	s := service.NewTransactionService(service.TxnDeps{Txns: repository.NewTransactionRepo(db), Accounts: repository.NewAccountRepo(db), Cats: repository.NewCategoryRepo(db)})

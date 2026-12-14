@@ -67,7 +67,7 @@ func newFundEnv(t *testing.T) *fundEnv {
 	mustOK(t, e)
 	pool.SetMaxOpenConns(1)
 	t.Cleanup(func() { pool.Close() })
-	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.FundInstrument{}, &model.FundPosition{}, &model.FundEvent{}, &model.FundMutation{}, &model.FundNAV{}, &model.FundNAVRevision{}, &model.FundValuation{}, &model.FundAudit{}, &model.FundDividend{}))
+	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.FundInstrument{}, &model.FundPosition{}, &model.FundEvent{}, &model.FundMutation{}, &model.FundNAV{}, &model.FundNAVRevision{}, &model.FundValuation{}, &model.FundAudit{}, &model.FundDividend{}))
 	r := repository.NewAccountRepo(db)
 	periods := NewPeriodService(repository.NewSettingRepo(db))
 	txn := NewTransactionService(TxnDeps{Txns: repository.NewTransactionRepo(db), Accounts: r, Cats: repository.NewCategoryRepo(db), Closings: repository.NewClosingRepo(db), Periods: periods})

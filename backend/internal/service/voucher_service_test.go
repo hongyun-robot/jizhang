@@ -30,7 +30,7 @@ func newVoucherEnv(t *testing.T) *voucherEnv {
 	mustOK(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.Voucher{}, &model.VoucherEvent{}, &model.VoucherPlatform{}, &model.VoucherPlatformTemplate{}))
+	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.Voucher{}, &model.VoucherEvent{}, &model.VoucherPlatform{}, &model.VoucherPlatformTemplate{}))
 	mustOK(t, db.Create(&[]model.User{
 		{ID: 1, Username: "fixture-admin", Role: model.RoleAdmin, Status: model.StatusActive},
 		{ID: 2, Username: "fixture-viewer", Role: model.RoleViewer, Status: model.StatusActive},

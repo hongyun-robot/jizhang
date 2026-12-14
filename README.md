@@ -44,6 +44,19 @@ XLSX 最多包含 100,000 条数据行；超限返回明确错误，需缩小筛
 
 升级须先备份并暂停写入。归属、对账 SQL 与有后续写入时拒绝自动 down 的说明见 [个人目录迁移说明](docs/personal-catalog-migration.md)。验证结果与截图见 [本次验收记录](openspec/changes/archive/2026-10-13-personalize-categories-and-accounts/acceptance.md)。独立 MySQL 测试可设置 `PERSONAL_CATALOG_MYSQL_DSN`（也支持既有两种 DSN）运行 `go test ./internal/service -run '^TestPersonalCatalogMySQL' -count=1 -v`；浏览器 fixture 启动后运行 `node e2e/personal_catalogs.mjs`、`node e2e/mobile_selections.mjs` 和 `node e2e/mobile_selection_lifecycle.mjs`。
 
+## 支出报销
+
+迁移 `000024_expense_reimbursements` 只创建空的报销关联表，不改原流水。升级前备份并核验账本，暂停旧版写入及后台任务，执行 up，先升级后端再更新前端，使统计缓存失效并核对原收支和余额后恢复服务。暂停写入后仅空表允许 down，存在关联时保留兼容读取版本并向前修复，不能直接降级或删表。使用独立测试库设置 `PERSONAL_CATALOG_MYSQL_DSN`，在 backend 运行 `go test ./internal/service -run TestReimbursementMySQL -count=1 -v` 验证。
+
+例如到账工资 8,300 元。从流水页的 200 元交通支出选择「报销」并确认这笔工资后，计入收入 8,100 元。再报销 100 元住宿费，收入为 8,000 元。只撤销交通费报销后，收入恢复为 8,200 元，交通费恢复原期预算消耗。工资导出金额一直为 +8,300 元，用途注明报销额和实计收入。报销前正常记账，不必先标记支出。每笔支出按全额关联，双方账期必须开放，编辑或删除前先解除相关报销。
+
+认证接口示例（路径前缀 `/api/v1/transactions`，金额使用元）：
+
+- `GET /42/reimbursement-candidates?keyword=工资&page=1&page_size=10` 查询可用收入。
+- `PUT /42/reimbursement` 提交 `{"income_id":80,"expense_amount":"200.00","income_amount":"8300.00","available":"8300.00"}`。使用最新候选原额和可用额，冲突后重新确认。
+- `GET /80/reimbursements` 分页查看关联支出，`GET /42/reimbursements` 查看对应收入。
+- `DELETE /42/reimbursement/9` 仅撤销支出 42 对应的关联 9。
+
 ## 个人预算
 
 每个登录账号可从“我的 → 我的记账选项 → 预算管理”独立设置各账期的总预算和分类预算，四档角色均可配置本人预算。首页、统计页和超支提醒只使用本人的配置与消费；清空预算不影响其他账号或其他账期，只读角色仍不能记账。
@@ -212,6 +225,7 @@ $env:VITE_API_PROXY='http://127.0.0.1:18084'
 npm run dev -- --port 5601 --host 127.0.0.1
 
 # 终端三，在 frontend
+node e2e/reimbursements.mjs
 node e2e/vouchers.mjs
 node e2e/voucher_retry.mjs
 node e2e/platform_management.mjs

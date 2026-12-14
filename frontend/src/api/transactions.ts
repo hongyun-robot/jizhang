@@ -8,7 +8,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { api } from './client';
-import type { Transaction, TxnListParams, TxnListResp } from './types';
+import type { ReimbursementRow, Transaction, TxnListParams, TxnListResp } from './types';
 import { readApi as unwrap, writeApi } from './request';
 import { useFinancialInvalidate as useTxnInvalidate } from './cache';
 import { qs } from './query';
@@ -164,6 +164,48 @@ export function useDeleteTxn() {
   return useMutation({
     mutationFn: async (id: number) => {
       await writeEmptyApi('delete', `/transactions/${id}`);
+    },
+    onSuccess: done,
+  });
+}
+
+export interface ReimbursementSearch {
+  keyword: string;
+  start_date: string;
+  end_date: string;
+  page: number;
+}
+
+export const reimbursementPageSize = 5;
+
+export function reimbursementQuery(epoch: number, id: number, candidates: boolean, search: ReimbursementSearch) {
+  const path = candidates ? 'reimbursement-candidates' : 'reimbursements';
+  const url = `/transactions/${id}/${path}${qs({ ...search, page_size: reimbursementPageSize })}`;
+  return {
+    queryKey: queryKeys.key('reimbursements', epoch, url),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      unwrap<{ items: ReimbursementRow[]; total: number }>(url, signal),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  };
+}
+
+export function useReimbursement(id: number) {
+  const done = useTxnInvalidate();
+  return useMutation({
+    mutationFn: async (input: { linkId: number } | { income: ReimbursementRow; amount: string }) => {
+      const path = `/transactions/${id}/reimbursement`;
+      if ('linkId' in input) {
+        await writeEmptyApi('delete', `${path}/${input.linkId}`);
+      } else {
+        await writeApi('put', path, {
+          income_id: input.income.id,
+          expense_amount: input.amount,
+          income_amount: input.income.amount,
+          available: input.income.available,
+        });
+      }
     },
     onSuccess: done,
   });

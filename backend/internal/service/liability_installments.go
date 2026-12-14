@@ -61,6 +61,11 @@ func (s *LiabilityService) CreatePlan(actor *model.User, in InstallmentInput) (L
 		if source.AccountID != in.AccountID || source.Kind != model.TxnExpense || source.IsVoucher() || source.InstallmentPlanID != nil || source.LiabilityTermID != nil || source.LiabilityOperationID != nil {
 			return result, liability.ErrManaged
 		}
+		if in.SourceTxnID > 0 {
+			if err := inner.guardReimbursement(source); err != nil {
+				return result, err
+			}
+		}
 		var item model.LiabilityDebtItem
 		if e := tx.Where("source_id = ? AND account_id = ? AND active = ? AND plan_id IS NULL", source.ID, in.AccountID, true).First(&item).Error; e != nil {
 			return result, e

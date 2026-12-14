@@ -2,6 +2,7 @@ import { Button, Popconfirm } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import type { Transaction, AccountType } from '../../api/types';
 import type { SessionUser } from '../../domain/identity';
+import { cents } from '../../lib/money';
 import { canModifyTransaction } from '../../domain/permissions';
 
 export default function RecordActions({
@@ -11,6 +12,7 @@ export default function RecordActions({
   pending,
   onEdit: openEdit,
   onRefund: openRefund,
+  onReimburse,
   onDelete: doDelete,
 }: {
   transaction: Transaction;
@@ -19,6 +21,7 @@ export default function RecordActions({
   pending: boolean;
   onEdit: (transaction: Transaction) => void;
   onRefund: (transaction: Transaction) => void;
+  onReimburse: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => Promise<void>;
 }) {
   const navigate = useNavigate();
@@ -63,11 +66,20 @@ export default function RecordActions({
         >
           查看券
         </Button>
+      ) : cents(t.reimbursed_amount) > 0n ? (
+        <Button type="link" size="small" disabled={pending} onClick={() => onReimburse(t)}>
+          报销详情
+        </Button>
       ) : canEdit(t) ? (
         <span className="row-actions">
           <Button type="link" size="small" onClick={() => openEdit(t)}>
             编辑
           </Button>
+          {t.kind === 'expense' && cents(t.refunded_amount) === 0n && (
+            <Button type="link" size="small" disabled={pending} onClick={() => onReimburse(t)}>
+              报销
+            </Button>
+          )}
           {t.kind === 'expense' && (
             <Button type="link" size="small" onClick={() => openRefund(t)}>
               退款

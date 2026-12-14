@@ -70,6 +70,7 @@ func (r *BudgetRepo) ConsumptionByRoot(periodKey string) (map[int64]decimal.Deci
 		SELECT COALESCE(p.id, c.id) AS root_id,
 		       SUM(` + expenseEffectSQL("t") + `) AS total
 		FROM transactions t
+		LEFT JOIN expense_reimbursements re ON re.expense_id=t.id
 		LEFT JOIN categories c ON c.id = t.category_id
 		LEFT JOIN categories p ON p.id = c.parent_id
 		WHERE t.kind IN ('expense', 'refund') AND t.period_key = ?

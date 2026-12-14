@@ -53,7 +53,7 @@ func (t Transaction) Effects() (decimal.Decimal, decimal.Decimal) {
 	}
 	switch t.Kind {
 	case TxnExpense:
-		return t.Amount.Neg(), t.Amount
+		return t.Amount.Neg(), t.Amount.Sub(t.ReimbursedAmount)
 	case TxnRefund:
 		return t.Amount, t.Amount.Neg()
 	case TxnIncome:
@@ -69,4 +69,7 @@ func (t *Transaction) FillEffects() {
 		t.Purpose = PurposeRegular
 	}
 	t.BalanceEffect, t.ExpenseEffect = t.Effects()
+	if t.Kind == TxnIncome && t.Purpose == PurposeRegular {
+		t.IncomeEffect = t.Amount.Sub(t.ReimbursedAmount)
+	}
 }

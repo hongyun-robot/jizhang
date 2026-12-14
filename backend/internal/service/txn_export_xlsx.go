@@ -108,7 +108,7 @@ func projectExportRow(t model.Transaction, accounts, cats map[int64]string, data
 	r.Amount, _ = amount.Float64()
 	r.Balance, _ = balance.Float64()
 	r.Expense, _ = expense.Float64()
-	r.Cells = [20]string{t.EntryDate.Format("2006-01-02"), kindLabel(t.Kind), category, account, to, amount.StringFixed(2), t.Note, sourceLabel(t.Source), purposeLabel(t.Purpose), "", balance.StringFixed(2), expense.StringFixed(2), t.Platform, strconv.FormatInt(t.ID, 10), "", t.PeriodKey}
+	r.Cells = [20]string{t.EntryDate.Format("2006-01-02"), kindLabel(t.Kind), category, account, to, amount.StringFixed(2), t.Note, sourceLabel(t.Source), exportPurpose(t), "", balance.StringFixed(2), expense.StringFixed(2), t.Platform, strconv.FormatInt(t.ID, 10), "", t.PeriodKey}
 	if t.RelatedTxnID != nil {
 		if data.Related[*t.RelatedTxnID] {
 			r.Cells[14] = strconv.FormatInt(*t.RelatedTxnID, 10)

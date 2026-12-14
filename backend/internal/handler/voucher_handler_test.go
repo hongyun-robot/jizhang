@@ -31,7 +31,7 @@ func TestVoucherHTTPContract(t *testing.T) {
 	}
 	pool.SetMaxOpenConns(1)
 	defer pool.Close()
-	if err := db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.PeriodClosing{}, &model.Voucher{}, &model.VoucherEvent{}, &model.VoucherPlatform{}, &model.VoucherPlatformTemplate{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}, &model.PeriodClosing{}, &model.Voucher{}, &model.VoucherEvent{}, &model.VoucherPlatform{}, &model.VoucherPlatformTemplate{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Create(&[]model.User{{ID: 1, Username: "http-admin", Role: model.RoleAdmin, Status: model.StatusActive}, {ID: 2, Username: "http-member", Role: model.RoleMember, Status: model.StatusActive}}).Error; err != nil {

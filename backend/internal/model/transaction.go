@@ -62,6 +62,9 @@ type Transaction struct {
 	LiabilityTermID      *int64           `json:"liability_term_id"`
 	LiabilityOperationID *int64           `json:"liability_operation_id"`
 	LiabilityAccountID   *int64           `gorm:"-" json:"liability_account_id"`
+	ReimbursementID      int64            `gorm:"-" json:"reimbursement_id,omitempty"`
+	ReimbursedAmount     decimal.Decimal  `gorm:"-" json:"reimbursed_amount"`
+	IncomeEffect         decimal.Decimal  `gorm:"-" json:"income_effect"`
 	BalanceEffect        decimal.Decimal  `gorm:"-" json:"balance_effect"`
 	ExpenseEffect        decimal.Decimal  `gorm:"-" json:"expense_effect"`
 	// RefundedAmount 该支出被关联退款累计的金额（列表查询时聚合填充，不落库）。

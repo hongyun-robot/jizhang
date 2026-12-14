@@ -10,6 +10,16 @@ import { cents, formatMoney } from '../../lib/money';
 import { amountOf, tone, kindTag } from './display';
 import { SortableHandle, SortableItem } from '../../components/sorting/SortableCollection';
 
+function ReimbursementEffect({ row }: { row: Transaction }) {
+  if (row.reimbursement_id) return <div className="txn-effects">已报销 · 消费 ¥0.00</div>;
+  if (cents(row.reimbursed_amount) === 0n) return null;
+  return (
+    <div className="txn-effects">
+      含报销 ¥{formatMoney(row.reimbursed_amount)} · 计入收入 ¥{formatMoney(row.income_effect)}
+    </div>
+  );
+}
+
 interface Presentation {
   acctName: ReadonlyMap<number, string>;
   catInfo: ReadonlyMap<number, CategoryInfo>;
@@ -98,6 +108,7 @@ export function recordColumns({
       render: (_: string, t: Transaction) => (
         <>
           <Money value={amountOf(t)} tone={tone(t.kind)} />
+          <ReimbursementEffect row={t} />
           {t.voucher_event_id && (
             <div className="txn-effects">
               余额 {t.balance_effect} · 消费 {t.expense_effect}
@@ -117,7 +128,7 @@ export function recordColumns({
     {
       title: '',
       key: 'actions',
-      width: 130,
+      width: 190,
       render: (_: unknown, t: Transaction) => actions(t),
     },
   ];
@@ -183,6 +194,7 @@ export function RecordRows({
               {t.platform ? ` · ${t.platform}` : ''}
               {t.note ? ` · ${t.note}` : ''}
             </div>
+            <ReimbursementEffect row={t} />
             {t.voucher_event_id && (
               <div className="txn-effects">
                 余额 {t.balance_effect} · 消费 {t.expense_effect}

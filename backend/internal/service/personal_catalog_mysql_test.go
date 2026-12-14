@@ -152,6 +152,7 @@ func TestPersonalCatalogMySQLMigration(t *testing.T) {
 		periods := NewPeriodService(repository.NewSettingRepo(db))
 		txns := NewTransactionService(TxnDeps{Txns: repository.NewTransactionRepo(db), Accounts: repository.NewAccountRepo(db), Cats: repository.NewCategoryRepo(db), Closings: repository.NewClosingRepo(db), Periods: periods})
 		member := &model.User{ID: 2, Role: model.RoleMember}
+		migrate("000024_expense_reimbursements.up.sql")
 		legacy, _, e := txns.List(member, repository.TxnFilter{})
 		mustOK(t, e)
 		found := false
@@ -174,6 +175,7 @@ func TestPersonalCatalogMySQLMigration(t *testing.T) {
 		if e := txns.Delete(member, 5); !errors.Is(e, ErrTxnForbidden) {
 			t.Fatal("legacy cross-owner mutation", e)
 		}
+		migrate("000024_expense_reimbursements.down.sql")
 		migrate("000012_personal_catalogs.down.sql")
 		restored, err := repository.NewAccountRepo(db).List()
 		mustOK(t, err)

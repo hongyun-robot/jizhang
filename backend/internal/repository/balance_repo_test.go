@@ -20,7 +20,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if err := db.AutoMigrate(&model.Account{}, &model.Category{}, &model.Transaction{}); err != nil {
+	if err := db.AutoMigrate(&model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return db

@@ -1,4 +1,5 @@
 import SelectionScope from '../components/SelectionScope';
+import ReimbursementModal from '../features/records/ReimbursementModal';
 import RecordActions from '../features/records/RecordActions';
 import { RecordRows, recordColumns } from '../features/records/RecordViews';
 import FilterControls from '../features/records/FilterControls';
@@ -81,6 +82,7 @@ export default function Records() {
   const sorting = dragging || order.busy || reorder.directoryBusy;
   const refreshing = list.isRefetching && !sorting;
   const [formOpen, setFormOpen] = useState(false);
+  const [reimbursement, setReimbursement] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [refill, setRefill] = useState<TxnRefill | null>(null);
 
@@ -170,6 +172,7 @@ export default function Records() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportRequest = useRef<AbortController | null>(null);
   const epoch = useAuth((s) => s.epoch);
+  useEffect(() => setReimbursement(null), [epoch]);
   useEffect(() => () => { exportRequest.current?.abort(); }, [epoch]);
   const doExport = async (format: TxnExportFormat = 'xlsx') => {
     if (exportRequest.current || sorting) return;
@@ -195,6 +198,7 @@ export default function Records() {
       pending={delTxn.isPending || sorting}
       onEdit={openEdit}
       onRefund={openRefund}
+      onReimburse={setReimbursement}
       onDelete={doDelete}
     />
   );
@@ -212,7 +216,7 @@ export default function Records() {
         <div>
           <div className="eyebrow">
             {list.data
-              ? `${filters.range.start.replace(/-/g, '.')} – ${filters.range.end.replace(/-/g, '.')} · ${total.toLocaleString('zh-CN')} 笔`
+              ? `${filters.period_key ? `${filters.period_key} 账期` : `${filters.range.start.replace(/-/g, '.')} – ${filters.range.end.replace(/-/g, '.')}`} · ${total.toLocaleString('zh-CN')} 笔`
               : '载入中'}
           </div>
           <h2>流水</h2>
@@ -398,6 +402,13 @@ export default function Records() {
         />
       </div>
 
+      {reimbursement && (
+        <ReimbursementModal
+          key={`${epoch}-${reimbursement.id}`}
+          transaction={reimbursement}
+          onClose={() => setReimbursement(null)}
+        />
+      )}
       <TxnFormModal
         open={formOpen}
         onClose={() => setFormOpen(false)}

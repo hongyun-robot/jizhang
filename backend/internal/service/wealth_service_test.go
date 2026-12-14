@@ -38,7 +38,7 @@ func newWealthEnv(t *testing.T) *wealthEnv {
 	mustOK(t, e)
 	pool.SetMaxOpenConns(1)
 	t.Cleanup(func() { pool.Close() })
-	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.WealthProduct{}, &model.WealthPosition{}, &model.WealthEvent{}, &model.WealthMutation{}, &model.WealthNAV{}, &model.WealthNAVRevision{}, &model.WealthValuation{}, &model.WealthAudit{}, &model.WealthManualNAV{}, &model.WealthManualAudit{}, &model.WealthSeries{}, &model.WealthSyncSlot{}))
+	mustOK(t, db.AutoMigrate(&model.User{}, &model.Setting{}, &model.Account{}, &model.Category{}, &model.Transaction{}, &model.ExpenseReimbursement{}, &model.PeriodClosing{}, &model.AuditLog{}, &model.WealthProduct{}, &model.WealthPosition{}, &model.WealthEvent{}, &model.WealthMutation{}, &model.WealthNAV{}, &model.WealthNAVRevision{}, &model.WealthValuation{}, &model.WealthAudit{}, &model.WealthManualNAV{}, &model.WealthManualAudit{}, &model.WealthSeries{}, &model.WealthSyncSlot{}))
 	r := repository.NewAccountRepo(db)
 	periods := NewPeriodService(repository.NewSettingRepo(db))
 	txn := NewTransactionService(TxnDeps{Txns: repository.NewTransactionRepo(db), Accounts: r, Cats: repository.NewCategoryRepo(db), Closings: repository.NewClosingRepo(db), Periods: periods})

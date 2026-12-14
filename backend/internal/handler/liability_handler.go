@@ -24,7 +24,7 @@ func mapLiabilityErr(c *gin.Context, e error) {
 		response.NotFound(c, "负债记录不存在")
 	case errors.Is(e, liability.ErrInvalid):
 		response.Invalid(c, "请核对日期、金额、账单分配和手续费配置")
-	case errors.Is(e, liability.ErrConflict), errors.Is(e, liability.ErrManaged), errors.Is(e, liability.ErrSetup), errors.Is(e, liability.ErrInvariant):
+	case errors.Is(e, service.ErrReimbursed), errors.Is(e, liability.ErrConflict), errors.Is(e, liability.ErrManaged), errors.Is(e, liability.ErrSetup), errors.Is(e, liability.ErrInvariant):
 		response.Conflict(c, e.Error())
 	default:
 		mapTxnErr(c, e)

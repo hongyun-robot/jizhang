@@ -93,9 +93,9 @@ func mapTxnErr(c *gin.Context, err error) {
 		response.NotFound(c, err.Error())
 	case errors.Is(err, service.ErrTxnForbidden):
 		response.Forbidden(c, err.Error())
-	case errors.Is(err, service.ErrTxnClosedPeriod), errors.Is(err, service.ErrWealthCashSetup):
+	case errors.Is(err, service.ErrReimbursed), errors.Is(err, service.ErrReimbursementChanged), errors.Is(err, service.ErrReimbursementLimit), errors.Is(err, service.ErrTxnClosedPeriod), errors.Is(err, service.ErrWealthCashSetup):
 		response.Conflict(c, err.Error())
-	case errors.Is(err, service.ErrTxnAmountInvalid),
+	case errors.Is(err, service.ErrReimbursementInvalid), errors.Is(err, service.ErrTxnAmountInvalid),
 		errors.Is(err, service.ErrWealthCashFlow),
 		errors.Is(err, service.ErrTxnAccountInvalid),
 		errors.Is(err, service.ErrTxnCategoryInvalid),

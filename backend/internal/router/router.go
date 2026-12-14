@@ -183,6 +183,10 @@ func New(corsOrigins []string, d Deps) *gin.Engine {
 		{
 			txns.GET("", txnh.List)
 			txns.GET("/export", txnh.Export)
+			txns.GET("/:id/reimbursement-candidates", txnh.ReimbursementRows(true))
+			txns.GET("/:id/reimbursements", txnh.ReimbursementRows(false))
+			txns.PUT("/:id/reimbursement", txnh.Reimburse)
+			txns.DELETE("/:id/reimbursement/:linkId", txnh.UndoReimbursement)
 			txns.POST("", txnh.Create)
 			txns.PUT("/reorder", txnh.Reorder)
 			txns.PUT("/:id", txnh.Update)

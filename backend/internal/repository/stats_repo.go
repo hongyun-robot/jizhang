@@ -19,21 +19,21 @@ type StatsRepo struct {
 
 func NewStatsRepo(db *gorm.DB) *StatsRepo         { return &StatsRepo{db: db} }
 func (r *StatsRepo) ForOwner(id int64) *StatsRepo { return &StatsRepo{db: r.db, ownerID: id} }
+
+// 一笔工资可以关联多条支出。先按收入聚合，再按原流水日期或账期筛选。
+const reimbursementJoins = `
+ LEFT JOIN expense_reimbursements re ON re.expense_id=t.id
+ LEFT JOIN (SELECT income_id,ROUND(SUM(amount),2) AS used FROM expense_reimbursements GROUP BY income_id) ri ON ri.income_id=t.id
+`
+const incomeEffectSQL = "CASE WHEN t.kind='income' THEN t.amount-COALESCE(ri.used,0) ELSE 0 END"
+
 func (r *StatsRepo) query(sql string, args ...any) *gorm.DB {
-	if r.ownerID != 0 {
-		if strings.Contains(sql, "WHERE aid IS NOT NULL") {
-			sql = strings.Replace(sql, "WHERE aid IS NOT NULL", "WHERE aid IS NOT NULL AND aid IN (SELECT id FROM accounts WHERE owner_id = ?)", 1)
-			args = append(args, r.ownerID)
-		} else {
-			alias := ""
-			if strings.Contains(sql, "WHERE t.kind") {
-				alias = "t."
-			}
-			sql = strings.Replace(sql, "WHERE "+alias+"kind", "WHERE "+alias+"account_id IN (SELECT id FROM accounts WHERE owner_id = ?) AND "+alias+"kind", 1)
-			args = append([]any{r.ownerID}, args...)
-		}
+	scope := ""
+	if r.ownerID > 0 {
+		scope = " AND t.account_id IN (SELECT id FROM accounts WHERE owner_id = ?)"
+		args = append(args, r.ownerID)
 	}
-	return r.db.Raw(sql, args...)
+	return r.db.Raw(strings.Replace(sql, "/*scope*/", scope, 1), args...)
 }
 
 // DailyRow 逐日收支聚合（不含转账）。
@@ -47,11 +47,11 @@ type DailyRow struct {
 func (r *StatsRepo) DailyTotals(start, end time.Time) ([]DailyRow, error) {
 	sql := `
 		SELECT entry_date AS d,
-		       SUM(CASE WHEN kind = 'income'  THEN amount ELSE 0 END) AS income,
-		       SUM(` + expenseEffectSQL("") + `) AS expense
-		FROM transactions
-		WHERE kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield'
-		  AND entry_date >= ? AND entry_date <= ?
+		       SUM(` + incomeEffectSQL + `) AS income,
+		       SUM(` + expenseEffectSQL("t") + `) AS expense
+		FROM transactions t ` + reimbursementJoins + `
+		WHERE t.kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield'
+		  AND entry_date >= ? AND entry_date <= ? /*scope*/
 		GROUP BY entry_date
 		ORDER BY entry_date`
 	var rows []DailyRow
@@ -73,12 +73,12 @@ func (r *StatsRepo) CategoryTotals(start, end time.Time) ([]CategoryRow, error) 
 	sql := `
 		SELECT COALESCE(p.id, c.id) AS root_id,
 		       CASE WHEN t.kind = 'refund' THEN 'expense' ELSE t.kind END AS kind,
-		       SUM(CASE WHEN t.kind = 'income' THEN t.amount ELSE ` + expenseEffectSQL("t") + ` END) AS total
-		FROM transactions t
+		       SUM(` + incomeEffectSQL + ` + ` + expenseEffectSQL("t") + `) AS total
+		FROM transactions t ` + reimbursementJoins + `
 		LEFT JOIN categories c ON c.id = t.category_id
 		LEFT JOIN categories p ON p.id = c.parent_id
 		WHERE t.kind IN ('income', 'expense', 'refund') AND t.purpose <> 'wealth_cash_yield'
-		  AND t.entry_date >= ? AND t.entry_date <= ?
+		  AND t.entry_date >= ? AND t.entry_date <= ? /*scope*/
 		GROUP BY COALESCE(p.id, c.id), CASE WHEN t.kind = 'refund' THEN 'expense' ELSE t.kind END`
 	var rows []CategoryRow
 	err := r.query(sql, start, end).Scan(&rows).Error
@@ -96,10 +96,10 @@ type PeriodRow struct {
 func (r *StatsRepo) PeriodTotals(year int) ([]PeriodRow, error) {
 	sql := `
 		SELECT period_key,
-		       SUM(CASE WHEN kind = 'income'  THEN amount ELSE 0 END) AS income,
-		       SUM(` + expenseEffectSQL("") + `) AS expense
-		FROM transactions
-		WHERE kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield' AND period_key LIKE ?
+		       SUM(` + incomeEffectSQL + `) AS income,
+		       SUM(` + expenseEffectSQL("t") + `) AS expense
+		FROM transactions t ` + reimbursementJoins + `
+		WHERE t.kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield' AND period_key LIKE ? /*scope*/
 		GROUP BY period_key`
 	var rows []PeriodRow
 	err := r.query(sql, fmt.Sprintf("%04d-%%", year)).Scan(&rows).Error
@@ -110,10 +110,10 @@ func (r *StatsRepo) PeriodTotals(year int) ([]PeriodRow, error) {
 // 封账预览用：与 guardOpen 的锁口径（同 period_key）严格一致，改结算日不影响历史合计。
 func (r *StatsRepo) SumByPeriod(periodKey string) (PeriodRow, error) {
 	sql := `
-		SELECT COALESCE(SUM(CASE WHEN kind = 'income'  THEN amount END), 0) AS income,
-		       COALESCE(SUM(` + expenseEffectSQL("") + `), 0) AS expense
-		FROM transactions
-		WHERE kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield' AND period_key = ?`
+		SELECT COALESCE(SUM(` + incomeEffectSQL + `), 0) AS income,
+		       COALESCE(SUM(` + expenseEffectSQL("t") + `), 0) AS expense
+		FROM transactions t ` + reimbursementJoins + `
+		WHERE t.kind IN ('income', 'expense', 'refund') AND purpose <> 'wealth_cash_yield' AND period_key = ? /*scope*/`
 	var row PeriodRow
 	err := r.query(sql, periodKey).Scan(&row).Error
 	row.PeriodKey = periodKey
@@ -148,6 +148,11 @@ func (r *StatsRepo) DailyAccountNets(end time.Time) ([]AssetNetRow, error) {
 		GROUP BY aid, d
 		ORDER BY d`
 	var rows []AssetNetRow
-	err := r.query(sql, end, end, end).Scan(&rows).Error
+	args := []any{end, end, end}
+	if r.ownerID > 0 {
+		sql = strings.Replace(sql, "WHERE aid IS NOT NULL", "WHERE aid IS NOT NULL AND aid IN (SELECT id FROM accounts WHERE owner_id = ?)", 1)
+		args = append(args, r.ownerID)
+	}
+	err := r.db.Raw(sql, args...).Scan(&rows).Error
 	return rows, err
 }

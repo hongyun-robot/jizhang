@@ -30,6 +30,14 @@ func TestPersonalPlatformMySQLConcurrency(t *testing.T) {
 	db, migrate := platformMigrationDB(t, false)
 	migrate("000015_personal_voucher_platforms.up.sql")
 	migrate("000016_catalog_ordering.up.sql")
+	// The transaction writer uses the current ledger columns.
+	files, err := filepath.Glob(filepath.Join("..", "..", "migrations", "*.up.sql"))
+	mustOK(t, err)
+	for _, file := range files {
+		if filepath.Base(file) >= "000017" {
+			migrate(filepath.Base(file))
+		}
+	}
 	actors := []*model.User{
 		{ID: 1, Username: "concurrent-platform-one", Role: model.RoleMember, Status: model.StatusActive},
 		{ID: 2, Username: "concurrent-platform-two", Role: model.RoleViewer, Status: model.StatusActive},

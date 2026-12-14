@@ -42,6 +42,9 @@ func (r *TxnExportRepo) ReadXLSX(ctx context.Context, f TxnFilter, limit int) (*
 		if len(out.Rows) > limit {
 			return nil
 		}
+		if err := LoadReimbursements(tx, out.Rows); err != nil {
+			return err
+		}
 		if err := tx.Where("owner_id = ?", f.PersonalOwnerID).Find(&out.Accounts).Error; err != nil {
 			return err
 		}

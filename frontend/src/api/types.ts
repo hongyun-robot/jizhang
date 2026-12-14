@@ -88,6 +88,9 @@ export interface Transaction {
   related_txn_id?: number | null;
   /** 仅列表接口返回：该支出被关联退款累计的金额 */
   refunded_amount?: string;
+  reimbursement_id?: number;
+  reimbursed_amount?: string;
+  income_effect?: string;
   entry_date: string;
   period_key: string;
   note?: string;
@@ -114,6 +117,19 @@ export interface WealthCashFlow {
   transfer_mode: 'quick' | 'ordinary';
   confirmation_date?: string;
   rights_end_date?: string;
+}
+
+export interface ReimbursementRow {
+  id: number;
+  link_id?: number;
+  account_name: string;
+  category_name: string;
+  entry_date: string;
+  period_key: string;
+  note: string;
+  amount: string;
+  used: string;
+  available: string;
 }
 
 export interface TxnListResp {

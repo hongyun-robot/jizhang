@@ -173,7 +173,12 @@ func (s *TransactionService) checkInputOwnership(actor *model.User, in TxnInput)
 			return e
 		}
 		if t != nil {
-			return s.checkPostingOwnership(actor, t)
+			if err := s.checkPostingOwnership(actor, t); err != nil {
+				return err
+			}
+			if in.Kind == model.TxnRefund {
+				return s.guardReimbursement(t)
+			}
 		}
 	}
 	return nil

@@ -406,6 +406,9 @@ func (s *TransactionService) update(actor *model.User, id int64, in TxnInput) (*
 	if t.InstallmentPlanID != nil || t.LiabilityTermID != nil || t.LiabilityOperationID != nil {
 		return nil, liability.ErrManaged
 	}
+	if e := s.guardReimbursement(t); e != nil {
+		return nil, e
+	}
 	if e := s.guardSettlementFunds(t); e != nil {
 		return nil, e
 	}
@@ -494,6 +497,9 @@ func (s *TransactionService) delete(actor *model.User, id int64) error {
 	if t.InstallmentPlanID != nil || t.LiabilityTermID != nil || t.LiabilityOperationID != nil {
 		return liability.ErrManaged
 	}
+	if e := s.guardReimbursement(t); e != nil {
+		return e
+	}
 	if e := s.guardSettlementFunds(t); e != nil {
 		return e
 	}
@@ -529,6 +535,9 @@ func (s *TransactionService) List(actor *model.User, f repository.TxnFilter) ([]
 	f = s.personalFilter(actor, f)
 	list, total, err := s.deps.Txns.List(f)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err = repository.LoadReimbursements(s.deps.Accounts.DB(), list); err != nil {
 		return nil, 0, err
 	}
 	s.fillRefunded(list)
@@ -577,6 +586,9 @@ func (s *TransactionService) ExportRows(actor *model.User, f repository.TxnFilte
 	f = s.personalFilter(actor, f)
 	rows, err := s.deps.Txns.ListAll(f)
 	if err == nil {
+		if err = repository.LoadReimbursements(s.deps.Accounts.DB(), rows); err != nil {
+			return nil, err
+		}
 		s.fillEffects(rows)
 		err = s.redactHistory(actor, rows)
 	}

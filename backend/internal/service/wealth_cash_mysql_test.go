@@ -215,6 +215,7 @@ func TestWealthCashMySQLMigrationAndConcurrentRetries(t *testing.T) {
 func TestWealthCashMySQLFinancialRollbackAndClosing(t *testing.T) {
 	e := newWealthMySQLEnv(t)
 	mustOK(t, cashMigration(t, e, "000021_wealth_cash_accounts.up.sql"))
+	mustOK(t, cashMigration(t, e, "000024_expense_reimbursements.up.sql"))
 	enableCash(t, e, "2026-10-12", "unit_nav")
 	category := model.Category{Name: "支出", OwnerID: &e.users[0].ID, Kind: model.KindExpense}
 	mustOK(t, e.db.Create(&category).Error)
